@@ -1,36 +1,31 @@
-﻿using Azure.Identity; 
-using OpenAI;
+﻿using Azure.AI.Projects;
+using Azure.AI.Projects.Agents;
+using Azure.AI.Extensions.OpenAI;
+using Azure.Identity;
 using OpenAI.Responses;
-using System.ClientModel.Primitives;
 using DotNetEnv;
 
 #pragma warning disable OPENAI001
 
 Env.TraversePath().Load();
 
-string deploymentName = Environment.GetEnvironmentVariable("DEPLOYMENT_NAME")
-    ?? throw new InvalidOperationException("DEPLOYMENT_NAME environment variable is not set.");
+string agentName = Environment.GetEnvironmentVariable("AGENT_NAME")
+    ?? throw new InvalidOperationException("AGENT_NAME environment variable is not set.");
 string endpoint = Environment.GetEnvironmentVariable("OPENAI_ENDPOINT")
     ?? throw new InvalidOperationException("OPENAI_ENDPOINT environment variable is not set.");
+const string agentVersion = "1";
 
-BearerTokenPolicy tokenPolicy = new(
-    new DefaultAzureCredential(),
-    "https://ai.azure.com/.default");
+AIProjectClient projectClient = new AIProjectClient(endpoint: new Uri(endpoint), 
+                                                    tokenProvider: new DefaultAzureCredential());
 
-var client = new ResponsesClient(tokenPolicy,
-    new OpenAIClientOptions(){
-        Endpoint = new Uri($"{endpoint}"),
-    });
+AgentReference agentReference = new(name: agentName, version: agentVersion);
 
-CreateResponseOptions options = new()
-{
-    InputItems =
-    {
-        ResponseItem.CreateUserMessageItem("What's the weather like in Marrakech in Celsius?"),
-    },
-    Model = deploymentName
-};
+// create response API
+ProjectResponsesClient responseClient = 
+    projectClient.ProjectOpenAIClient.GetProjectResponsesClientForAgent(agentReference);
 
-ResponseResult response = client.CreateResponse(options);
 
-Console.WriteLine($"[ASSISTANT]: {response.GetOutputText()}");
+ResponseResult response =
+    await responseClient.CreateResponseAsync("What's the Weather like In Marrakech?");
+
+Console.WriteLine(response.GetOutputText());
