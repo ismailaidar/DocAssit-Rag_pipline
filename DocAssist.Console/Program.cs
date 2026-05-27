@@ -35,3 +35,4 @@ await SearchIndexer.CreateIndexAsync();
 
 string markdown = await DocumentExtractor.ExtractTextAsync("TheFakeCompanyCorp_QA.pdf");
 await SearchIndexer.UploadDocumentAsync(markdown);
+await SearchIndexer.SearchAsync("How to coordinate with a doctor?");

@@ -2,6 +2,8 @@ using Azure.Identity;
 using Azure.Search.Documents;
 using Azure.Search.Documents.Indexes;
 using Azure.Search.Documents.Indexes.Models;
+using Azure.Search.Documents.Models;
+using DocAssist.Console.Models;
 
 public static class SearchIndexer
 {
@@ -40,5 +42,27 @@ public static class SearchIndexer
 
         await searchClient.UploadDocumentsAsync(new[] { document });
         Console.WriteLine("Document uploaded.");
+    }
+
+    // Performs a search query and returns the combined content of all matching documents.
+    // Reference: https://learn.microsoft.com/en-us/azure/search/search-how-to-dotnet-sdk#example-application
+    public static async Task<string> SearchAsync(string query)
+    {
+        SearchClient searchClient = new SearchClient(
+                new Uri(Endpoint), 
+                IndexName, 
+                new DefaultAzureCredential());
+
+        SearchResults<PharmacyDoc> results = await searchClient.SearchAsync<PharmacyDoc>(query);
+
+        Console.WriteLine($"Query: {query}\n");
+        string combinedResults = "";
+
+        await foreach (SearchResult<PharmacyDoc> result in results.GetResultsAsync())
+        {
+            combinedResults += result.Document.Content + "\n\n";
+        }
+
+        return combinedResults;
     }
 }
