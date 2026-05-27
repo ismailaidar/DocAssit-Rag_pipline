@@ -1,0 +1,44 @@
+using Azure.Identity;
+using Azure.Search.Documents;
+using Azure.Search.Documents.Indexes;
+using Azure.Search.Documents.Indexes.Models;
+
+public static class SearchIndexer
+{
+    private static readonly string Endpoint = 
+        Environment.GetEnvironmentVariable("SEARCH_ENDPOINT") 
+        ?? throw new InvalidOperationException("SEARCH_ENDPOINT is not set.");
+    
+    private static readonly string IndexName = "fakecorp-docs";
+
+    public static async Task CreateIndexAsync()
+    {
+        SearchIndexClient? indexClient = new SearchIndexClient(endpoint: new Uri(uriString: Endpoint), tokenCredential: new DefaultAzureCredential());
+
+        var index = new SearchIndex(IndexName)
+        {
+            Fields =
+            {
+                new SimpleField("id", SearchFieldDataType.String) { IsKey = true },
+                new SearchableField("content")
+            }
+        };
+
+        await indexClient.CreateOrUpdateIndexAsync(index);
+        Console.WriteLine("Index created.");
+    }
+
+    public static async Task UploadDocumentAsync(string content)
+    {
+        var searchClient = new SearchClient(new Uri(Endpoint), IndexName, new DefaultAzureCredential());
+
+        var document = new
+        {
+            id = "1",
+            content = content
+        };
+
+        await searchClient.UploadDocumentsAsync(new[] { document });
+        Console.WriteLine("Document uploaded.");
+    }
+}

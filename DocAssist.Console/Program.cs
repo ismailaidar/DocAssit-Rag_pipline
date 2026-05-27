@@ -31,5 +31,7 @@ Env.TraversePath().Load();
 
 // Console.WriteLine(response.GetOutputText());
 
+await SearchIndexer.CreateIndexAsync();
+
 string markdown = await DocumentExtractor.ExtractTextAsync("TheFakeCompanyCorp_QA.pdf");
-Console.WriteLine(markdown);
+await SearchIndexer.UploadDocumentAsync(markdown);

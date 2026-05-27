@@ -18,13 +18,14 @@ public static class DocumentExtractor
         BinaryData fileData = BinaryData.FromBytes(await File.ReadAllBytesAsync(filePath));
 
         Operation<AnalysisResult> operation = await client.AnalyzeBinaryAsync(
-            WaitUntil.Started,
-            "prebuilt-documentSearch",
-            fileData,
+            waitUntil: WaitUntil.Started,
+            analyzerId: "prebuilt-documentSearch",
+            binaryInput: fileData,
             contentType: MediaTypeNames.Application.Pdf);
 
         while (!operation.HasCompleted)
         {
+            System.Console.WriteLine("Waiting for analysis to complete...");
             await Task.Delay(TimeSpan.FromSeconds(3));
             await operation.UpdateStatusAsync();
         }
