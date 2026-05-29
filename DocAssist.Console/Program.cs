@@ -38,6 +38,13 @@ string? previousResponseId = null;
 
 while (!string.IsNullOrWhiteSpace(input))
 {
+  if (!await ContentSafetyChecker.AnalyzeText(input))
+  {
+      Console.WriteLine("Your message was flagged. Please rephrase.\n");
+      input = Console.ReadLine() ?? string.Empty;
+      continue;
+  }
+
   string chunks = await SearchIndexer.SearchAsync(input);
 
   // Feed model with retrieved chunks + user's question
@@ -59,7 +66,15 @@ while (!string.IsNullOrWhiteSpace(input))
 
   previousResponseId = response.Id;
 
-  Console.WriteLine($"\nAnswer: {response.GetOutputText()}\n");
+  var outputText = response.GetOutputText();
+  if (!await ContentSafetyChecker.AnalyzeText(outputText))
+  {
+      Console.WriteLine("Your message was flagged. Please rephrase.\n");
+      input = Console.ReadLine() ?? string.Empty;
+      continue;
+  }
+  
+  Console.WriteLine($"\nAnswer: {outputText}\n");
 
   input = Console.ReadLine() ?? string.Empty;
 }
